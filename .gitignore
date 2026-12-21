@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.bak*
+config.json
+collector.json
+npm.env
+auth.json
+sessions.json
+.DS_Store

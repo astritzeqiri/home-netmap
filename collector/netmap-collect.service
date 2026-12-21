@@ -1,0 +1,8 @@
+[Unit]
+Description=Netmap host collector (Proxmox/Docker/Pi-hole/NPM -> /var/lib/netmap/host.json)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/netmap/collector/collect.py
+Nice=10
+TimeoutStartSec=120
