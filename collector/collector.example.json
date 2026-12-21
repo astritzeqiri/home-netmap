@@ -1,0 +1,9 @@
+{
+  "_comment": "Copy to /etc/netmap/collector.json on the Proxmox host. Set a *_ct to null to skip that integration.",
+  "node": "pve",
+  "bridge": "vmbr0",
+  "docker_ct": 102,
+  "pihole_ct": 103,
+  "npm_ct": 105,
+  "output": "/var/lib/netmap/host.json"
+}

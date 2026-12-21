@@ -1,0 +1,41 @@
+{
+  "_comment": "Netmap UI config. Copy to /etc/netmap/config.json inside the UI container. Every key is optional.",
+
+  "port": 8088,
+  "bind": "0.0.0.0",
+
+  "_host_snapshot": "Where the collector's JSON appears inside this container (bind-mount the host's /var/lib/netmap here).",
+  "host_snapshot": "/srv/netmap-host/host.json",
+
+  "netalertx": {
+    "api_url": "http://127.0.0.1:20212",
+    "app_conf": "/opt/netalertx/data/config/app.conf",
+    "token": null,
+    "ui_url": "http://192.168.1.50:20211"
+  },
+
+  "proxmox_ui_url": "https://192.168.1.2:8006",
+
+  "npm": {
+    "_comment": "Nginx Proxy Manager. api_url + credentials_file enable the on/off switches; zones group domains in the UI.",
+    "api_url": "http://192.168.1.10:81/api",
+    "ui_url": "http://192.168.1.10:81",
+    "credentials_file": "/etc/netmap/npm.env",
+    "zones": [
+      {"id": "lan", "suffix": ".lan.example.com"},
+      {"id": "public", "suffix": ".example.com", "label": "Public"}
+    ]
+  },
+
+  "_trusted_proxies": "Reverse proxies allowed to set X-Forwarded-For (used for login rate limiting and the audit log).",
+  "trusted_proxies": ["192.168.1.10"],
+
+  "_group_patterns": "Extra regexes (matched against 'name vendor') to force devices into a group: smart, personal, network, servers.",
+  "group_patterns": {"personal": "alices-laptop|bobs-phone"},
+
+  "auth": {
+    "users_file": "/etc/netmap/auth.json",
+    "sessions_file": "/var/lib/netmap-ui/sessions.json",
+    "session_days": 30
+  }
+}
