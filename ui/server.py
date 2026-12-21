@@ -57,6 +57,9 @@ def nax_token():
 
 
 def nax_devices():
+    if CFG["netalertx"].get("devices_file"):  # offline/demo mode: a JSON list in NetAlertX's /devices format
+        with open(CFG["netalertx"]["devices_file"]) as f:
+            return json.load(f)
     req = urllib.request.Request(f"{NAX_API}/devices", headers={"Authorization": f"Bearer {nax_token()}"})
     with urllib.request.urlopen(req, timeout=10) as r:
         return json.load(r).get("devices", [])

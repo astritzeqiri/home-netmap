@@ -15,6 +15,7 @@ DEFAULTS = {
         "app_conf": "/opt/netalertx/data/config/app.conf",  # API_TOKEN is read from here...
         "token": None,                                       # ...unless given explicitly
         "ui_url": None,                                      # link target for "Edit in NetAlertX"
+        "devices_file": None,                                # read devices from a JSON file instead (demo mode)
     },
     "proxmox_ui_url": None,
     "npm": {

@@ -50,7 +50,7 @@ button { cursor: pointer; }
 
 /* ---------- header ---------- */
 .top { background: var(--surface); border-bottom: 1px solid var(--border); position: relative; z-index: 2; }
-.bar { display: flex; align-items: center; gap: 16px; padding: 9px 20px; min-height: 54px; }
+header.top > .bar { display: flex; align-items: center; gap: 16px; padding: 9px 20px; min-height: 54px; }
 .brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; margin-right: auto; min-width: 0; }
 .logo-wrap {
   width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none;
@@ -213,7 +213,7 @@ dl.kv dt:nth-last-of-type(1), dl.kv dd:last-of-type { border-bottom: 0; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
-  .bar { flex-wrap: wrap; gap: 10px; padding: 10px 12px; }
+  header.top > .bar { flex-wrap: wrap; gap: 10px; padding: 10px 12px; }
   .tools { display: contents; }
   .brand { order: 1; }
   .icon-btns { order: 2; }

@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- README banner. Rendered to docs/banner.png by demo/screenshots.py (1280x400 @2x). -->
+<html><head><meta charset="utf-8"><style>
+  html, body { margin: 0; width: 1280px; height: 400px; overflow: hidden; }
+  body {
+    font-family: Inter, "SF Pro Display", -apple-system, "Segoe UI", system-ui, sans-serif; color: #e8ecf5;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(148,163,184,.13) 1px, transparent 0) 0 0 / 22px 22px,
+      radial-gradient(ellipse 60% 90% at 78% 50%, rgba(91,127,255,.28), transparent 70%),
+      radial-gradient(ellipse 50% 80% at 10% 100%, rgba(244,114,182,.16), transparent 70%),
+      linear-gradient(135deg, #0b1020, #0e1428 55%, #0b0f1d);
+    position: relative;
+  }
+  .text { position: absolute; left: 72px; top: 50%; transform: translateY(-50%); width: 600px; }
+  .logo { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; color: #fff;
+    background: linear-gradient(135deg, #6b9bff, #8b5cf6); box-shadow: 0 10px 30px rgba(107,155,255,.45), inset 0 1px 0 rgba(255,255,255,.3); }
+  .logo svg { width: 36px; height: 36px; }
+  h1 { font-size: 64px; line-height: 1; margin: 26px 0 14px; letter-spacing: -.035em; font-weight: 750;
+    background: linear-gradient(180deg, #fff, #c7d2fe); -webkit-background-clip: text; color: transparent; }
+  p { margin: 0; font-size: 21px; line-height: 1.45; color: #a7b0c6; }
+  .chips { display: flex; gap: 8px; margin-top: 26px; flex-wrap: wrap; }
+  .chip { font-size: 13.5px; font-weight: 600; padding: 6px 12px; border-radius: 99px; color: #cbd5e1;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); display: flex; align-items: center; gap: 7px; }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; }
+  svg.graph { position: absolute; right: 0; top: 0; width: 620px; height: 400px; }
+</style></head><body>
+<div class="text">
+  <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M12 8v4M12 12l-5 4.5M12 12l5 4.5"/></svg></div>
+  <h1>Home Netmap</h1>
+  <p>Your whole home lab on one live map: every device, VM, container and domain, and how they connect.</p>
+  <div class="chips">
+    <span class="chip"><i style="background:#f97316"></i>Proxmox</span>
+    <span class="chip"><i style="background:#22d3ee"></i>NetAlertX</span>
+    <span class="chip"><i style="background:#34d399"></i>Docker</span>
+    <span class="chip"><i style="background:#a78bfa"></i>Pi-hole</span>
+    <span class="chip"><i style="background:#f472b6"></i>Nginx Proxy Manager</span>
+  </div>
+</div>
+<svg class="graph" viewBox="0 0 620 400" id="g"></svg>
+<script>
+  // decorative topology: router hub, a few clusters, soft glow
+  const g = document.getElementById("g"), NS = "http://www.w3.org/2000/svg";
+  const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); g.appendChild(e); return e; };
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const hub = [330, 200];
+  const clusters = [
+    { c: [170, 110], n: 9, r: 62, col: "#22d3ee" }, { c: [480, 95], n: 6, r: 48, col: "#a78bfa" },
+    { c: [505, 285], n: 11, r: 70, col: "#34d399" }, { c: [200, 300], n: 6, r: 50, col: "#f59e0b" },
+  ];
+  const defs = el("defs", {});
+  defs.innerHTML = '<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+  for (const cl of clusters) {
+    el("line", { x1: hub[0], y1: hub[1], x2: cl.c[0], y2: cl.c[1], stroke: "rgba(148,163,184,.35)", "stroke-width": 1.5 });
+    el("rect", { x: cl.c[0] - cl.r - 14, y: cl.c[1] - cl.r * .72 - 14, width: (cl.r + 14) * 2, height: (cl.r * .72 + 14) * 2, rx: 16,
+      fill: cl.col, "fill-opacity": .06, stroke: cl.col, "stroke-opacity": .35 });
+    for (let i = 0; i < cl.n; i++) {
+      const a = (i / cl.n) * Math.PI * 2 + rnd(), d = cl.r * (.35 + rnd() * .65);
+      const x = cl.c[0] + Math.cos(a) * d, y = cl.c[1] + Math.sin(a) * d * .72;
+      el("circle", { cx: x, cy: y, r: 6.5, fill: cl.col, "fill-opacity": .25 });
+      el("circle", { cx: x, cy: y, r: 3.8, fill: cl.col, filter: "url(#glow)" });
+    }
+  }
+  // dashed "route" arcs in pink, like the app's reverse-proxy edges
+  const npm = [430, 200];
+  for (const t of [[470, 260], [540, 300], [505, 250], [150, 120]])
+    el("path", { d: `M${npm[0]},${npm[1]} Q${(npm[0] + t[0]) / 2 + 30},${(npm[1] + t[1]) / 2 - 40} ${t[0]},${t[1]}`, fill: "none",
+      stroke: "#f472b6", "stroke-opacity": .55, "stroke-width": 1.4, "stroke-dasharray": "4 4" });
+  el("line", { x1: hub[0], y1: hub[1], x2: npm[0], y2: npm[1], stroke: "rgba(148,163,184,.35)", "stroke-width": 1.5 });
+  el("circle", { cx: npm[0], cy: npm[1], r: 11, fill: "#f472b6", filter: "url(#glow)" });
+  el("circle", { cx: hub[0], cy: hub[1], r: 20, fill: "#f97316", "fill-opacity": .2 });
+  el("circle", { cx: hub[0], cy: hub[1], r: 13, fill: "#f97316", filter: "url(#glow)" });
+</script>
+</body></html>
