@@ -1,7 +1,30 @@
-# Home Netmap
+<p align="center">
+  <img src="docs/banner.png" alt="Home Netmap: your whole home lab on one live map" width="100%">
+</p>
 
-A live, interactive topology map of a Proxmox home lab: every device on the LAN, every VM and
-LXC, every Docker container, and which reverse-proxy domains route to what, all on one page.
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-6b9bff?style=flat-square"></a>
+  <img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-3776ab?style=flat-square&logo=python&logoColor=white">
+  <img alt="Proxmox VE 8" src="https://img.shields.io/badge/Proxmox%20VE-8-e57000?style=flat-square&logo=proxmox&logoColor=white">
+  <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-none-34d399?style=flat-square">
+  <img alt="Self-hosted" src="https://img.shields.io/badge/self--hosted-yes-f472b6?style=flat-square">
+</p>
+
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#try-the-demo">Demo</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#configuration">Configuration</a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/map-dark.png" alt="Home Netmap: full network map, dark theme" width="100%">
+</p>
+
+**Home Netmap** is a live, interactive topology map of a Proxmox home lab. It shows every device on
+the LAN, every VM and LXC, every Docker container, and which reverse-proxy domains route to what,
+all on one page.
 
 It's a small, dependency-free Python service with a [Cytoscape.js](https://js.cytoscape.org/)
 front end. It combines data you probably already have:
@@ -23,6 +46,42 @@ front end. It combines data you probably already have:
 - **Enable or disable proxy hosts** right from the dashboard, through a limited NPM user.
 - **Built-in login**: PBKDF2-hashed passwords, 30-day HttpOnly sessions, per-IP lockout, CSRF header check.
 - Search (`/`), light and dark themes, saved node positions, mobile layout. Refreshes every 30 s.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/reverse-proxy.png" alt="Reverse-proxy routes"><br><sub><b>Reverse-proxy routes.</b> Select Nginx Proxy Manager to see every domain it forwards and where it lands.</sub></td>
+    <td width="50%"><img src="docs/screenshots/domains.png" alt="Domains panel"><br><sub><b>Domains panel.</b> Search and filter all proxy hosts by zone and status, and switch them on or off.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/service-panel.png" alt="Container details"><br><sub><b>Container details.</b> Status, ports and live resources, plus the domains that route to it.</sub></td>
+    <td><img src="docs/screenshots/proxmox-light.png" alt="Proxmox host, light theme"><br><sub><b>Proxmox host (light theme).</b> CPU, memory, thin pool and storage at a glance.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/map-light.png" alt="Map, light theme"><br><sub><b>Light theme.</b> Follows your system setting, or toggle it yourself.</sub></td>
+    <td><img src="docs/screenshots/login.png" alt="Sign-in page"><br><sub><b>Built-in sign-in.</b> Hashed passwords, 30-day sessions, brute-force lockout.</sub></td>
+  </tr>
+</table>
+
+<p align="center"><img src="docs/screenshots/mobile.png" alt="Mobile layout" width="300"><br><sub>Works on phones too.</sub></p>
+
+<sub>All screenshots use the fictional demo network from <code>demo/generate.py</code>.</sub>
+
+## Try the demo
+
+No Proxmox needed. This runs the real server against a fictional home lab with 45 devices,
+8 guests, 21 containers and 30 domains:
+
+```bash
+git clone https://github.com/astritzeqiri/home-netmap.git && cd home-netmap
+python3 demo/generate.py /tmp/netmap-demo
+NETMAP_CONFIG=/tmp/netmap-demo/config.json python3 ui/server.py
+```
+
+Open http://localhost:8088 and sign in as `demo` / `demo1234`. In the demo, the domain switches
+show but can't change anything. To regenerate the README images, run `demo/screenshots.py`
+(needs Playwright).
 
 ## How it fits together
 
