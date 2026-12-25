@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings · Home Netmap</title>
+<script>try{const t=localStorage.getItem("netmap.theme");if(t)document.documentElement.dataset.theme=t;}catch{}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="login-page">
+<main class="login-wrap">
+  <form class="login-card" id="bield-settings" method="post" autocomplete="off">
+    <a class="settings-back" href="./">← Home Netmap</a>
+    <div class="login-head">
+      <div>
+        <h1>Bield &amp; Tailnet</h1>
+        <p>Choose what appears in the Tailnet view.</p>
+      </div>
+    </div>
+    <label class="field" for="bield-url">
+      <span>Bield HTTPS URL</span>
+      <input id="bield-url" type="url" placeholder="https://bield.example.ts.net" maxlength="255">
+    </label>
+    <label class="field" for="bield-token">
+      <span>Bield Viewer API token</span>
+      <input id="bield-token" type="password" autocomplete="new-password" spellcheck="false" aria-describedby="token-note">
+    </label>
+    <p class="login-foot" id="token-note">Create a Viewer token in Bield. Changing the URL clears the saved token unless you enter a new one.</p>
+    <label id="remove-token-option" hidden><input id="remove-token" type="checkbox"> Remove saved token</label>
+    <fieldset class="settings-options">
+      <legend>Tailnet view</legend>
+      <label><input id="show-map" type="checkbox"> Show the live map</label>
+      <label><input id="show-status" type="checkbox"> Show status and open alerts</label>
+    </fieldset>
+    <p class="login-foot">The map needs Tailscale and this site's address approved under Bield → Settings → General.</p>
+    <div class="login-error" id="settings-error" role="alert" hidden></div>
+    <p class="login-foot" id="settings-status" role="status"></p>
+    <button class="login-btn" type="submit" disabled>Save settings</button>
+  </form>
+</main>
+<script src="settings.js"></script>
+</body>
+</html>

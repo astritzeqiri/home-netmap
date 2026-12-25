@@ -157,6 +157,32 @@ Other commands: `auth.py list` and `auth.py remove <username>`. Until a user exi
 
 3. Set `npm.api_url` in `config.json` and reload the dashboard. Every change is logged to `journalctl -u netmap`.
 
+### 6. Optional: Bield and Tailnet
+
+1. To collect Bield status and alerts, add a `bield` object to `/etc/netmap/collector.json`.
+   Set `settings_ct` to the Home Netmap UI container ID. If the Proxmox host cannot reach Bield
+   directly, set `ct` to the ID of a Tailscale-connected container with `curl`. For example:
+
+   ```json
+   { "bield": { "settings_ct": 111, "ct": 108 } }
+   ```
+
+   If the UI and collector run on the same machine, omit `settings_ct`. If the UI's
+   `bield_settings_file` is customized, set the same path as `bield.settings_file` in the
+   collector. The collector only publishes the summary and alert titles, never the token.
+
+2. Open Home Netmap over HTTPS and use **Settings → Bield & Tailnet** to enter Bield's HTTPS
+   origin and a **Viewer** API token from **Bield → Settings → API tokens**. Choose whether to
+   show the live map, the status strip and open alerts, or both. Status refreshes on the next
+   collector run. Tokens are stored in a root-only file in the UI container and cannot be
+   retrieved through the settings page. If you previously configured a token on Proxmox, enter
+   it again when moving to dashboard-managed settings.
+
+3. For the live map, add the exact Home Netmap origin to Bield's **Settings → General → Sites
+   that can show the map**. The map loads directly from Bield in the browser, so its viewers
+   need a Tailscale connection and Bield access. The collected status and alerts are visible
+   to users signed in to Home Netmap.
+
 ## Configuration
 
 See [`config.example.json`](config.example.json) for the UI server and

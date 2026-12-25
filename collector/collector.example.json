@@ -5,5 +5,7 @@
   "docker_ct": 102,
   "pihole_ct": 103,
   "npm_ct": 105,
+  "_bield": "Set settings_ct to the UI LXC ID and optionally ct to an LXC that can reach Bield on Tailscale. Use {} for a local UI and collector, or null to disable.",
+  "bield": null,
   "output": "/var/lib/netmap/host.json"
 }

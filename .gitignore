@@ -6,4 +6,6 @@ collector.json
 npm.env
 auth.json
 sessions.json
+bield.json
+bield.token
 .DS_Store

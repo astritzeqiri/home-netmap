@@ -6,7 +6,7 @@ Nginx Proxy Manager data from their containers into one JSON snapshot that the U
 
 Config: /etc/netmap/collector.json (override with NETMAP_COLLECTOR_CONFIG), see collector.example.json.
 Any integration whose container id is null/missing is skipped."""
-import json, os, re, socket, subprocess, time, tempfile
+import json, os, re, socket, subprocess, time, tempfile, urllib.parse
 
 CONFIG_PATH = os.environ.get("NETMAP_COLLECTOR_CONFIG", "/etc/netmap/collector.json")
 try:
@@ -22,6 +22,7 @@ BRIDGE = CFG.get("bridge", "vmbr0")
 DOCKER_CT = str(CFG["docker_ct"]) if CFG.get("docker_ct") else None
 NPM_CT = str(CFG["npm_ct"]) if CFG.get("npm_ct") else None
 PIHOLE_CT = str(CFG["pihole_ct"]) if CFG.get("pihole_ct") else None
+BIELD = CFG.get("bield")
 BLOCKED = "(1,4,5,6,7,8,9,10,11,15,16)"
 
 
@@ -203,10 +204,109 @@ def collect_npm():
     return {"ct": int(NPM_CT), "hosts": hosts}
 
 
+def bield_settings():
+    path = BIELD.get("settings_file", "/var/lib/netmap-ui/bield.json")
+    if BIELD.get("settings_ct"):
+        result = subprocess.run(
+            ["pct", "exec", str(BIELD["settings_ct"]), "--", "python3", "-c",
+             "import pathlib, sys; p = pathlib.Path(sys.argv[1]); "
+             "print(p.read_text() if p.is_file() else 'null')", path],
+            capture_output=True, text=True, timeout=5, check=True,
+        )
+        return json.loads(result.stdout)
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return None
+
+
+def bield_route(url):
+    if not BIELD.get("ct"):
+        return []
+    parts = urllib.parse.urlsplit(url)
+    host = parts.hostname
+    ip = BIELD.get("ip") if host == BIELD.get("host") else None
+    if not ip:
+        out = run(["pct", "exec", str(BIELD["ct"]), "--", "tailscale", "status", "--json"], timeout=5)
+        status = json.loads(out)
+        peers = (status.get("Peer") or {}).values()
+        for peer in peers:
+            if (peer.get("DNSName") or "").rstrip(".").lower() == host:
+                ip = next((addr for addr in peer["TailscaleIPs"] if ":" not in addr), None)
+                break
+    return ["--resolve", f"{host}:{parts.port or 443}:{ip}"] if ip else []
+
+
+def bield_get(url, path, token, route):
+    prefix = ["pct", "exec", str(BIELD["ct"]), "--"] if BIELD.get("ct") else []
+    result = subprocess.run(
+        [*prefix, "curl", "--disable", "--silent", "--globoff", "--proto", "=https",
+         "--noproxy", "*", "--max-time", "8", "--max-filesize", "4194304", *route,
+         "--header", "@-", "--write-out", "\n%{http_code}", "--", f"{url.rstrip('/')}{path}"],
+        input=f"Authorization: Bearer {token}\n", capture_output=True, text=True,
+        timeout=10, check=True,
+    )
+    body, _, status = result.stdout.rpartition("\n")
+    if status in ("401", "403"):
+        raise PermissionError
+    if status != "200":
+        raise ValueError("Unexpected Bield HTTP status")
+    return json.loads(body)
+
+
+def collect_bield():
+    revision = ""
+    try:
+        settings = bield_settings()
+        if settings is not None:
+            revision = settings["revision"]
+            url, token = settings["url"], settings["token"]
+            if not url or not settings["show_status"]:
+                return {"state": "disabled", "revision": revision}
+        elif BIELD.get("host"):
+            url = f"https://{BIELD['host']}"
+            with open(BIELD.get("token_file", "/etc/netmap/bield.token")) as f:
+                token = f.read().strip()
+        else:
+            return {"state": "setup", "revision": revision}
+        if not token:
+            return {"state": "setup", "revision": revision}
+        if not re.fullmatch(r"bield_[A-Za-z0-9]{26}", token):
+            return {"state": "auth", "revision": revision}
+        route = bield_route(url)
+        me = bield_get(url, "/api/me", token, route)
+        if me.get("tokenRole") != "viewer" or me.get("role") != "viewer":
+            return {"state": "auth", "revision": revision}
+        snapshot = bield_get(url, "/api/snapshot", token, route)
+        devices = snapshot["devices"]
+        health = snapshot["health"]
+        alerts = [alert for alert in snapshot["alerts"] if alert["state"] == "open"]
+        return {
+            "state": "ready",
+            "revision": revision,
+            "updated": int(time.time()),
+            "online": sum(device["online"] for device in devices),
+            "devices": len(devices),
+            "passing": health["passing"],
+            "live_checks": health["passing"] + health["failing"],
+            "score": health["score"],
+            "open_alerts": len(alerts),
+            "alerts": [{key: alert[key] for key in ("title", "severity")} for alert in alerts[:5]],
+        }
+    except FileNotFoundError:
+        return {"state": "setup", "revision": revision}
+    except PermissionError:
+        return {"state": "auth", "revision": revision}
+    except (OSError, subprocess.SubprocessError, KeyError, TypeError, ValueError):
+        return {"state": "unavailable", "revision": revision}
+
+
 def main():
     data = {"generated": int(time.time())}
     sources = [("proxmox", collect_proxmox, True), ("docker", collect_docker, DOCKER_CT),
-               ("pihole", collect_pihole, PIHOLE_CT), ("npm", collect_npm, NPM_CT)]
+               ("pihole", collect_pihole, PIHOLE_CT), ("npm", collect_npm, NPM_CT),
+               ("bield", collect_bield, BIELD is not None)]
     for key, fn, enabled in sources:
         if not enabled:
             continue

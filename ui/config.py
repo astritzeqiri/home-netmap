@@ -18,6 +18,8 @@ DEFAULTS = {
         "devices_file": None,                                # read devices from a JSON file instead (demo mode)
     },
     "proxmox_ui_url": None,
+    "bield_ui_url": None,
+    "bield_settings_file": "/var/lib/netmap-ui/bield.json",
     "npm": {
         "api_url": None,          # e.g. http://192.168.1.10:81/api - enables enable/disable switches
         "ui_url": None,           # e.g. http://192.168.1.10:81

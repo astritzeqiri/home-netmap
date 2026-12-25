@@ -31,7 +31,11 @@
       <button id="btn-domains" class="toggle" title="Show all reverse-proxy routes (NPM → service)">Routes</button>
       <button id="btn-offline" class="toggle on" title="Show offline devices">Offline</button>
     </div>
+    <button type="button" id="btn-tailnet" class="tailnet-button" aria-haspopup="dialog" hidden>Tailnet</button>
     <div class="icon-btns">
+      <a href="settings" class="icon" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h5m4 0h7M4 17h9m4 0h3"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>
+      </a>
       <button id="btn-layout" class="icon" title="Re-run layout (forget dragged positions)" aria-label="Re-layout">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
       </button>
@@ -59,6 +63,25 @@
     <div id="panel-body"></div>
   </aside>
 </main>
+<dialog id="tailnet" class="tailnet" aria-labelledby="tailnet-title">
+  <div class="tailnet-header">
+    <div>
+      <h2 id="tailnet-title">Tailnet overview</h2>
+      <p id="tailnet-map-note">Viewing the live map requires Tailscale and access to Bield.</p>
+    </div>
+    <a id="bield-link" target="_blank" rel="noopener noreferrer">Open Bield ↗</a>
+    <form method="dialog"><button class="icon" aria-label="Close tailnet overview" autofocus>✕</button></form>
+  </div>
+  <div id="tailnet-status" class="tailnet-status">
+    <div id="tailnet-kpis" class="kpis" hidden></div>
+    <section class="tailnet-attention" aria-labelledby="tailnet-attention-title">
+      <h3 id="tailnet-attention-title">Needs attention</h3>
+      <p id="tailnet-note" role="status"></p>
+      <ul id="tailnet-alerts" hidden></ul>
+    </section>
+  </div>
+  <iframe id="tailnet-map" title="Live Tailscale network map"></iframe>
+</dialog>
 <script src="vendor/cytoscape.min.js"></script>
 <script src="vendor/layout-base.js"></script>
 <script src="vendor/cose-base.js"></script>

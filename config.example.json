@@ -15,6 +15,8 @@
   },
 
   "proxmox_ui_url": "https://192.168.1.2:8006",
+  "bield_ui_url": null,
+  "bield_settings_file": "/var/lib/netmap-ui/bield.json",
 
   "npm": {
     "_comment": "Nginx Proxy Manager. api_url + credentials_file enable the on/off switches; zones group domains in the UI.",

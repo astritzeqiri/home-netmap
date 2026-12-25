@@ -252,6 +252,49 @@
   }
 
   // ---------- header ----------
+  async function refreshTailnet() {
+    let data;
+    try {
+      const response = await fetch("api/tailnet", { cache: "no-store" });
+      if (!response.ok) throw new Error("Tailnet status unavailable");
+      data = await response.json();
+    } catch {
+      data = { state: "unavailable" };
+    }
+    const kpis = $("#tailnet-kpis");
+    const alerts = $("#tailnet-alerts");
+    const note = $("#tailnet-note");
+    kpis.hidden = data.state !== "ready";
+    alerts.hidden = kpis.hidden || data.alerts.length === 0;
+    if (kpis.hidden) {
+      const messages = {
+        setup: "Add a Bield Viewer token in Home Netmap settings.",
+        pending: "Waiting for the collector to pick up the saved Bield settings.",
+        auth: "Bield rejected the token or it does not have the Viewer role.",
+      };
+      note.textContent = messages[data.state] || "Tailnet status is currently unavailable.";
+      return;
+    }
+    const cards = [
+      ["Devices online", `${data.online}/${data.devices}`],
+      ["Open alerts", data.open_alerts],
+      ["Checks passing", data.live_checks ? `${data.passing}/${data.live_checks}` : "–"],
+      ["Health score", data.score == null ? "–" : `${data.score}%`],
+    ];
+    kpis.innerHTML = cards.map(([label, value]) =>
+      `<div class="kpi"><span class="k-label">${label}</span><span class="k-val">${esc(value)}</span></div>`
+    ).join("");
+    alerts.innerHTML = data.alerts.map(({ title, severity }) =>
+      `<li data-severity="${esc(severity)}">${esc(title)}</li>`
+    ).join("");
+    const updated = new Date(data.updated * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const more = data.open_alerts - data.alerts.length;
+    note.textContent = [
+      data.open_alerts === 0 ? "No open alerts." : more > 0 ? `${more} more in Bield.` : "",
+      `Updated ${updated}`,
+    ].filter(Boolean).join(" · ");
+  }
+
   function renderKpis(s) {
     const compact = (n) => n == null ? "–" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "k" : fmtNum(n);
     const blockedPct = s.dns_total ? ((100 * s.dns_blocked) / s.dns_total).toFixed(1) + "% blocked" : "";
@@ -585,6 +628,24 @@
       if (!me) return;
       npmControl = !!me.npm_control;
       LINKS = me.links || {}; ZONES = me.zones || [];
+      const { show_map: showMap = true, show_status: showStatus = true } = me.tailnet || {};
+      if (typeof LINKS.bield === "string" && LINKS.bield.startsWith("https://") && (showMap || showStatus)) {
+        const button = $("#btn-tailnet");
+        const dialog = $("#tailnet");
+        const frame = $("#tailnet-map");
+        frame.hidden = !showMap;
+        dialog.classList.toggle("tailnet-summary", !showMap);
+        $("#tailnet-map-note").hidden = !showMap;
+        $("#tailnet-status").hidden = !showStatus;
+        $("#bield-link").href = LINKS.bield;
+        button.onclick = () => {
+          if (showMap) frame.src = new URL("/embed/map", LINKS.bield).href;
+          dialog.showModal();
+          if (showStatus) refreshTailnet();
+        };
+        dialog.addEventListener("close", () => frame.removeAttribute("src"));
+        button.hidden = false;
+      }
       $("#btn-logout").title = `Sign out (${me.user})`;
       rerenderPanel();
     }).catch(() => {});
@@ -619,7 +680,11 @@
       if (e.key === "Escape" && !["search", "dom-q"].includes(document.activeElement?.id)) $("#panel-close").click();
     });
     refresh(true);
-    setInterval(() => { if (!document.hidden) refresh(false); }, REFRESH_MS);
+    setInterval(() => {
+      if (document.hidden) return;
+      refresh(false);
+      if ($("#tailnet").open && !$("#tailnet-status").hidden) refreshTailnet();
+    }, REFRESH_MS);
   }
   init();
 })();

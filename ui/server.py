@@ -9,7 +9,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import CFG
-import auth, npm_api
+import auth, bield_config, npm_api
 
 PORT = int(os.environ.get("NETMAP_PORT") or CFG["port"])
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -414,19 +414,38 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_page("login.html")
         # static assets (js/css/vendor) hold no network data and are public, so a caching proxy
         # in front can never store a 401 for them; the page and every /api/ call need a session
-        protected = path.startswith("/api/") or path in ("/", "/index.html")
+        protected = path.startswith("/api/") or path in ("/", "/index.html", "/settings", "/settings.html")
         if protected and path not in PUBLIC and not self.user():
             if path.startswith("/api/"):
                 return self.send_json(401, {"error": "login required"})
             return self.redirect("login")
         if path in ("/", "/index.html"):
             return self.send_page("index.html")
+        if path in ("/settings", "/settings.html"):
+            return self.send_page("settings.html")
+        if path == "/api/settings/bield":
+            return self.send_json(200, bield_config.public(bield_config.load()))
         if path == "/api/graph":
             return self.send_json(200, graph())
+        if path == "/api/tailnet":
+            settings = bield_config.load()
+            if not settings["url"] or not settings["show_status"]:
+                return self.send_json(200, {"state": "disabled"})
+            host = load_host()
+            if time.time() - host.get("generated", 0) > 180:
+                return self.send_json(200, {"state": "unavailable"})
+            status = host.get("bield", {})
+            if status.get("revision", "") != settings["revision"]:
+                state = "pending" if settings["token"] else "setup"
+                return self.send_json(200, {"state": state})
+            return self.send_json(200, status or {"state": "setup"})
         if path == "/api/me":
+            settings = bield_config.load()
             return self.send_json(200, {"user": self.user(), "npm_control": npm_api.configured(), "links": {
                 "netalertx": CFG["netalertx"]["ui_url"], "proxmox": CFG["proxmox_ui_url"],
+                "bield": settings["url"],
                 "npm": (CFG["npm"]["ui_url"] or "").rstrip("/") or None},
+                "tailnet": {"show_map": settings["show_map"], "show_status": settings["show_status"]},
                 "zones": [{"id": z, "label": label} for _, z, label in DOMAIN_ZONES]})
         if path == "/api/auth-status":
             return self.send_json(200, {"configured": auth.configured()})
@@ -458,6 +477,18 @@ class Handler(SimpleHTTPRequestHandler):
         user = self.user()
         if not user:
             return self.send_json(401, {"error": "login required"})
+        if path == "/api/settings/bield":
+            secure = self.client_address[0] in TRUSTED_PROXIES and self.is_https()
+            try:
+                settings = bield_config.update(self.read_json(), secure)
+            except ValueError as error:
+                return self.send_json(400, {"error": str(error)})
+            except PermissionError as error:
+                return self.send_json(403, {"error": str(error)})
+            except OSError:
+                return self.send_json(500, {"error": "Could not save Bield settings."})
+            print(f"[settings] {user}@{self.client_ip()} updated Bield settings", flush=True)
+            return self.send_json(200, settings)
         m = re.fullmatch(r"/api/npm/hosts/(\d+)/(enable|disable)", path)
         if m:
             host_id, enable = int(m.group(1)), m.group(2) == "enable"
