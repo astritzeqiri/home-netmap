@@ -3,8 +3,8 @@
   "use strict";
   const REFRESH_MS = 30000;
   // site links and domain zones come from the server config via /api/me
-  let LINKS = {}, ZONES = [];
-  const npmUrl = () => LINKS.npm ? `${LINKS.npm}/nginx/proxy` : null;
+  let LINKS = {}, ZONES = [], npmEnabled = true;
+  const npmUrl = () => npmEnabled && LINKS.npm ? `${LINKS.npm}/nginx/proxy` : null;
   const pushLink = (links, url, label) => { if (url) links.push([url, label]); };
   const POS_KEY = "netmap.positions.v6";
 
@@ -210,6 +210,15 @@
 
   function applyGraph(g, first) {
     data = g;
+    npmEnabled = g.npm_enabled;
+    npmControl = g.npm_control;
+    const routesButton = $("#btn-domains");
+    routesButton.hidden = !npmEnabled;
+    if (!npmEnabled) {
+      showRoutes = false;
+      routesButton.classList.remove("on");
+      if (selectedId === DOMAINS_VIEW) $("#panel-close").click();
+    }
     g.elements.nodes.forEach((n) => { n.data.short = shortLabel(n.data); });
     const els = [...g.elements.nodes, ...g.elements.edges];
     const newIds = new Set(els.map((e) => e.data.id));
@@ -220,7 +229,13 @@
         cy.elements().forEach((e) => { if (!newIds.has(e.id())) e.remove(); });
         els.forEach((e) => {
           const ex = cy.getElementById(e.data.id);
-          if (ex.nonempty()) ex.data(e.data); else cy.add(e);
+          if (ex.empty()) { cy.add(e); return; }
+          if (ex.isNode()) {
+            for (const key of ["proxied", "proxied_on", "proxied_names", "proxy_hosts", "is_npm"]) {
+              if (!(key in e.data) && ex.data(key) !== undefined) ex.removeData(key);
+            }
+          }
+          ex.data(e.data);
         });
       });
     }
@@ -626,7 +641,6 @@
     $("#panel-body").addEventListener("click", (e) => { const b = e.target.closest(".switch"); if (b) { e.preventDefault(); e.stopPropagation(); toggleHost(b); } });
     fetch("api/me", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((me) => {
       if (!me) return;
-      npmControl = !!me.npm_control;
       LINKS = me.links || {}; ZONES = me.zones || [];
       const { show_map: showMap = true, show_status: showStatus = true } = me.tailnet || {};
       if (typeof LINKS.bield === "string" && LINKS.bield.startsWith("https://") && (showMap || showStatus)) {

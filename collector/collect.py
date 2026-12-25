@@ -262,7 +262,7 @@ def collect_bield():
         if settings is not None:
             revision = settings["revision"]
             url, token = settings["url"], settings["token"]
-            if not url or not settings["show_status"]:
+            if not settings.get("enabled", True) or not url or not settings["show_status"]:
                 return {"state": "disabled", "revision": revision}
         elif BIELD.get("host"):
             url = f"https://{BIELD['host']}"

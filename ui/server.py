@@ -43,6 +43,7 @@ TRUSTED_PROXIES = set(CFG["trusted_proxies"])
 for _g, _extra in CFG["group_patterns"].items():  # site-specific additions, e.g. {"personal": "my-laptop"}
     RULES.insert(0, (_g, _extra))
 _lock = threading.Lock()
+_npm_action_lock = threading.Lock()
 
 
 def nax_token():
@@ -182,7 +183,8 @@ def build_graph():
                                    "target": f"dev:{d['devMac']}", "kind": "parent"}})
 
     # --- Reverse proxy (Nginx Proxy Manager) domains -------------------------
-    npm = host.get("npm", {}) if isinstance(host.get("npm"), dict) else {}
+    npm_settings = npm_api.settings()
+    npm = host.get("npm", {}) if npm_settings["enabled"] and isinstance(host.get("npm"), dict) else {}
     if npm.get("error"):
         errors.append(f"NPM: {npm['error']}")
     npm_hosts = npm.get("hosts", [])
@@ -210,6 +212,8 @@ def build_graph():
         "snapshot_age": int(time.time() - host["generated"]) if host.get("generated") else None,
     }
     return {"generated": int(time.time()), "summary": summary, "errors": errors,
+            "npm_enabled": npm_settings["enabled"],
+            "npm_control": npm_settings["enabled"] and npm_settings["allow_control"] and npm_api.configured(),
             "elements": {"nodes": nodes, "edges": edges}}
 
 
@@ -425,11 +429,13 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_page("settings.html")
         if path == "/api/settings/bield":
             return self.send_json(200, bield_config.public(bield_config.load()))
+        if path == "/api/settings/npm":
+            return self.send_json(200, {**npm_api.settings(), "control_configured": npm_api.configured()})
         if path == "/api/graph":
             return self.send_json(200, graph())
         if path == "/api/tailnet":
             settings = bield_config.load()
-            if not settings["url"] or not settings["show_status"]:
+            if not settings["enabled"] or not settings["url"] or not settings["show_status"]:
                 return self.send_json(200, {"state": "disabled"})
             host = load_host()
             if time.time() - host.get("generated", 0) > 180:
@@ -441,9 +447,11 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(200, status or {"state": "setup"})
         if path == "/api/me":
             settings = bield_config.load()
-            return self.send_json(200, {"user": self.user(), "npm_control": npm_api.configured(), "links": {
+            npm = npm_api.settings()
+            return self.send_json(200, {"user": self.user(),
+                "npm_control": npm["enabled"] and npm["allow_control"] and npm_api.configured(), "links": {
                 "netalertx": CFG["netalertx"]["ui_url"], "proxmox": CFG["proxmox_ui_url"],
-                "bield": settings["url"],
+                "bield": settings["url"] if settings["enabled"] else None,
                 "npm": (CFG["npm"]["ui_url"] or "").rstrip("/") or None},
                 "tailnet": {"show_map": settings["show_map"], "show_status": settings["show_status"]},
                 "zones": [{"id": z, "label": label} for _, z, label in DOMAIN_ZONES]})
@@ -489,11 +497,27 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(500, {"error": "Could not save Bield settings."})
             print(f"[settings] {user}@{self.client_ip()} updated Bield settings", flush=True)
             return self.send_json(200, settings)
+        if path == "/api/settings/npm":
+            try:
+                body = self.read_json()
+                with _npm_action_lock, _lock:
+                    settings = npm_api.save_settings(body)
+                    _cache["data"] = None
+            except ValueError as error:
+                return self.send_json(400, {"error": str(error)})
+            except OSError:
+                return self.send_json(500, {"error": "Could not save Proxy Manager settings."})
+            print(f"[settings] {user}@{self.client_ip()} updated Proxy Manager settings", flush=True)
+            return self.send_json(200, {**settings, "control_configured": npm_api.configured()})
         m = re.fullmatch(r"/api/npm/hosts/(\d+)/(enable|disable)", path)
         if m:
             host_id, enable = int(m.group(1)), m.group(2) == "enable"
             try:
-                npm_api.set_enabled(host_id, enable)
+                with _npm_action_lock:
+                    settings = npm_api.settings()
+                    if not settings["enabled"] or not settings["allow_control"]:
+                        return self.send_json(403, {"error": "Proxy host controls are disabled in Home Netmap settings."})
+                    npm_api.set_enabled(host_id, enable)
             except npm_api.NpmError as e:
                 return self.send_json(502, {"error": str(e)})
             _npm_overrides[host_id] = (enable, time.time())

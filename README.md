@@ -155,7 +155,10 @@ Other commands: `auth.py list` and `auth.py remove <username>`. Until a user exi
      printf "NPM_EMAIL=%s\nNPM_PASSWORD=%s\n" "$E" "$P" > /etc/netmap/npm.env; chmod 600 /etc/netmap/npm.env'
    ```
 
-3. Set `npm.api_url` in `config.json` and reload the dashboard. Every change is logged to `journalctl -u netmap`.
+3. Set `npm.api_url` in `config.json` and reload the dashboard. In **Settings → Proxy
+   Manager**, you can hide the integration or leave routes visible and disable proxy-host
+   changes. These switches affect Home Netmap only; they do not stop NPM or change its proxy
+   hosts. Changes made through the dashboard are logged to `journalctl -u netmap`.
 
 ### 6. Optional: Bield and Tailnet
 
@@ -171,10 +174,11 @@ Other commands: `auth.py list` and `auth.py remove <username>`. Until a user exi
    `bield_settings_file` is customized, set the same path as `bield.settings_file` in the
    collector. The collector only publishes the summary and alert titles, never the token.
 
-2. Open Home Netmap over HTTPS and use **Settings → Bield & Tailnet** to enter Bield's HTTPS
-   origin and a **Viewer** API token from **Bield → Settings → API tokens**. Choose whether to
-   show the live map, the status strip and open alerts, or both. Status refreshes on the next
-   collector run. Tokens are stored in a root-only file in the UI container and cannot be
+2. Open Home Netmap over HTTPS and use **Settings → Bield** to enable the integration and enter
+   Bield's HTTPS origin and a **Viewer** API token from **Bield → Settings → API tokens**.
+   In **Settings → Tailnet**, choose whether to show the live map, the status strip and open
+   alerts, or both. Status refreshes on the next collector run. Tokens are stored in a
+   root-only file in the UI container and cannot be
    retrieved through the settings page. If you previously configured a token on Proxmox, enter
    it again when moving to dashboard-managed settings.
 

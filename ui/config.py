@@ -24,6 +24,7 @@ DEFAULTS = {
         "api_url": None,          # e.g. http://192.168.1.10:81/api - enables enable/disable switches
         "ui_url": None,           # e.g. http://192.168.1.10:81
         "credentials_file": "/etc/netmap/npm.env",
+        "settings_file": "/var/lib/netmap-ui/npm-settings.json",
         # group proxied domains in the UI; anything not matching lands in "Other"
         "zones": [],              # [{"id": "lan", "suffix": ".lan.example.com", "label": "*.lan.example.com"}]
     },

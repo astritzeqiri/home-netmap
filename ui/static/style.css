@@ -116,6 +116,7 @@ kbd {
 .seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.18), inset 0 0 0 1px var(--border-strong); }
 .seg button.on::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 7px; }
 .seg button:not(.on):hover { color: var(--text); }
+.seg button[hidden] { display: none; }
 .tailnet-button:not([hidden]) {
   display: inline-flex; align-items: center; height: 36px; padding: 0 10px; border-radius: 10px;
   border: 1px solid var(--border); background: var(--surface-2); color: var(--accent);
@@ -367,7 +368,55 @@ body.login-page { overflow: auto; background:
 .login-btn:disabled { opacity: .6; cursor: default; }
 .login-error { font-size: 13px; color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); border-radius: 10px; padding: 8px 12px; }
 .login-foot { font-size: 12px; color: var(--muted); margin: 4px 0 0; line-height: 1.6; }
-.settings-back { color: var(--accent); }
-.settings-options { display: grid; gap: 6px; margin: 0; border: 1px solid var(--border); border-radius: 10px; }
-.settings-options legend { color: var(--muted); }
 .login-foot code { font: 11.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); background: var(--surface-2); padding: 2px 6px; border-radius: 6px; word-break: break-all; }
+
+/* ---------- settings ---------- */
+.settings-page { display: block; min-height: 100%; overflow: auto; }
+.settings-shell { width: min(100% - 36px, 980px); margin: 0 auto; }
+.settings-top { background: var(--surface); border-bottom: 1px solid var(--border); }
+.settings-top .settings-shell { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 60px; }
+.settings-back { color: var(--accent); font-weight: 650; text-decoration: none; }
+.settings-back:hover { text-decoration: underline; }
+.settings-brand { color: var(--muted); font-size: 13px; font-weight: 650; }
+.settings-heading { margin: 36px 0 26px; }
+.settings-heading h1 { margin: 0; font-size: clamp(25px, 5vw, 34px); letter-spacing: -.03em; }
+.settings-heading p, .settings-panel header p { margin: 6px 0 0; color: var(--muted); }
+.settings-layout { display: grid; grid-template-columns: 180px minmax(0, 1fr); align-items: start; gap: 24px; padding-bottom: 36px; }
+.settings-nav { display: grid; gap: 5px; }
+.settings-nav a { padding: 10px 12px; border-radius: 9px; color: var(--muted); font-weight: 650; text-decoration: none; }
+.settings-nav a:hover { background: var(--surface-2); color: var(--text); }
+.settings-nav a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+.settings-panel { border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
+.settings-panel header { padding: 20px 22px; border-bottom: 1px solid var(--border); }
+.settings-panel h2 { margin: 0; font-size: 19px; letter-spacing: -.01em; }
+.settings-row { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 16px 22px; cursor: pointer; }
+.settings-row + .settings-row, .settings-fields { border-top: 1px solid var(--border); }
+.settings-row strong, .settings-row small { display: block; }
+.settings-row small { margin-top: 4px; font-size: 13px; color: var(--muted); }
+.settings-switch {
+  appearance: none; display: grid; align-items: center; flex: none; width: 40px; height: 24px; margin: 0;
+  padding: 3px; border: 1px solid var(--border-strong); border-radius: 99px; background: var(--surface-2); cursor: pointer;
+}
+.settings-switch::after {
+  content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .15s;
+}
+.settings-switch:checked { background: var(--accent); border-color: var(--accent); }
+.settings-switch:checked::after { background: #fff; transform: translateX(16px); }
+.settings-fields { display: grid; gap: 12px; padding: 16px 22px; }
+.settings-hint, .settings-message { font-size: 13px; color: var(--muted); margin: 0; }
+.settings-note { padding: 0 22px 16px; }
+.settings-message.error { color: var(--bad); }
+.settings-actions {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 14px 22px; border-top: 1px solid var(--border);
+}
+.settings-actions .login-btn { flex: none; }
+@media (max-width: 680px) {
+  .settings-heading { margin: 24px 0 18px; }
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .settings-nav { display: flex; flex-wrap: wrap; }
+  .settings-panel header, .settings-row, .settings-fields, .settings-actions { padding-left: 14px; padding-right: 14px; }
+  .settings-note { padding-left: 14px; padding-right: 14px; }
+  .settings-actions { flex-wrap: wrap; }
+  .settings-actions .login-btn { margin-left: auto; }
+}

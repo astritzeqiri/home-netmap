@@ -8,4 +8,5 @@ auth.json
 sessions.json
 bield.json
 bield.token
+npm-settings.json
 .DS_Store

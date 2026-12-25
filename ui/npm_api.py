@@ -5,10 +5,12 @@ Credentials of a limited NPM user live in /etc/netmap/npm.env:
     NPM_PASSWORD=...
 """
 import json, threading, time, urllib.error, urllib.request
+import auth
 from config import CFG
 
 NPM_API = (CFG["npm"]["api_url"] or "").rstrip("/")
 ENV_FILE = CFG["npm"]["credentials_file"]
+SETTINGS_FILE = CFG["npm"]["settings_file"]
 
 _lock = threading.Lock()
 _token = {"value": None, "exp": 0}
@@ -16,6 +18,25 @@ _token = {"value": None, "exp": 0}
 
 class NpmError(Exception):
     pass
+
+
+def settings():
+    defaults = {"enabled": True, "allow_control": True}
+    try:
+        with open(SETTINGS_FILE) as f:
+            return {**defaults, **json.load(f)}
+    except FileNotFoundError:
+        return defaults
+
+
+def save_settings(body):
+    if not isinstance(body, dict) or not all(
+        isinstance(body.get(key), bool) for key in ("enabled", "allow_control")
+    ):
+        raise ValueError("Choose valid Proxy Manager settings.")
+    values = {key: body[key] for key in ("enabled", "allow_control")}
+    auth._atomic_write(SETTINGS_FILE, values)
+    return values
 
 
 def _creds():
